@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Мини-Пятнашки</title>
+    <style>
+        body {
+            background-color: #121216;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding-top: 40px;
+        }
+        h1 {
+            color: #ffa502;
+            margin-bottom: 5px;
+        }
+        p {
+            color: #a4b0be;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(4, 80px);
+            grid-template-rows: repeat(4, 80px);
+            gap: 6px;
+            background-color: #2f3542;
+            padding: 10px;
+            border-radius: 12px;
+            width: 332px;
+            margin: 20px auto;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+        }
+        .tile {
+            background-color: #ff4757;
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.2s;
+        }
+        .tile:hover {
+            background-color: #ff6b81;
+        }
+        .tile.empty {
+            background-color: transparent;
+            cursor: default;
+            box-shadow: none;
+        }
+        .btn {
+            background-color: #2ed573;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(46, 213, 115, 0.4);
+        }
+        .btn:hover {
+            background-color: #26af5f;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🧩 Пятнашки by moon (15)</h1>
+    <p>Кликай по плиткам рядом с пустой ячейкой, чтобы собрать порядок от 1 до 15!</p>
+
+    <div class="board" id="board"></div>
+
+    <button class="btn" onclick="initGame()">Перемешать / Новая игра</button>
+
+    <script>
+        const board = document.getElementById("board");
+        let tiles = [];
+        let emptyIndex = 15;
+
+        function initGame() {
+            // Создаем массив чисел от 1 до 15 и пустую ячейку (0)
+            tiles = [...Array(15).keys()].map(x => x + 1);
+            tiles.push(0);
+
+            // Перемешиваем так, чтобы головоломка точно имела решение
+            for (let i = 0; i < 1000; i++) {
+                let validMoves = getValidMoves(emptyIndex);
+                let randomMove = validMoves[Math.floor(Math.random() * validMoves.length)];
+                
+                // Меняем местами пустую ячейку и случайного соседа
+                tiles[emptyIndex] = tiles[randomMove];
+                tiles[randomMove] = 0;
+                emptyIndex = randomMove;
+            }
+            render();
+        }
+
+        // Получаем индексы плиток, которые можно сдвинуть на пустое место
+        function getValidMoves(idx) {
+            let row = Math.floor(idx / 4);
+            let col = idx % 4;
+            let moves = [];
+            if (row > 0) moves.push(idx - 4); // Верх
+            if (row < 3) moves.push(idx + 4); // Низ
+            if (col > 0) moves.push(idx - 1); // Лево
+            if (col < 3) moves.push(idx + 1); // Право
+            return moves;
+        }
+
+        function tileClick(idx) {
+            let validMoves = getValidMoves(emptyIndex);
+            if (validMoves.includes(idx)) {
+                tiles[emptyIndex] = tiles[idx];
+                tiles[idx] = 0;
+                emptyIndex = idx;
+                render();
+                checkWin();
+            }
+        }
+
+        function checkWin() {
+            let win = true;
+            for (let i = 0; i < 15; i++) {
+                if (tiles[i] !== i + 1) {
+                    win = false;
+                    break;
+                }
+            }
+            if (win) {
+                setTimeout(() => alert("🎉 Ура! Ты собрал пазл!"), 100);
+            }
+        }
+
+        function render() {
+            board.innerHTML = "";
+            tiles.forEach((val, idx) => {
+                let tile = document.createElement("div");
+                tile.className = "tile" + (val === 0 ? " empty" : "");
+                tile.innerText = val === 0 ? "" : val;
+                tile.onclick = () => tileClick(idx);
+                board.appendChild(tile);
+            });
+        }
+
+        initGame();
+    </script>
+
+</body>
+</html>
