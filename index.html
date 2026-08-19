@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Мини-Пятнашки</title>
+    <title>Мини-Пятнашки с уровнями</title>
     <style>
         body {
             background-color: #121216;
@@ -10,7 +10,7 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             text-align: center;
             margin: 0;
-            padding-top: 40px;
+            padding-top: 20px;
         }
         h1 {
             color: #ffa502;
@@ -18,6 +18,32 @@
         }
         p {
             color: #a4b0be;
+            margin: 5px 0 15px 0;
+        }
+        .stats {
+            font-size: 18px;
+            color: #ff4757;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        .levels {
+            margin-bottom: 15px;
+        }
+        .lvl-btn {
+            background-color: #2f3542;
+            color: white;
+            border: 2px solid #57606f;
+            padding: 8px 14px;
+            margin: 0 3px;
+            cursor: pointer;
+            border-radius: 6px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .lvl-btn.active {
+            background-color: #ffa502;
+            border-color: #ffa502;
+            color: #121216;
         }
         .board {
             display: grid;
@@ -28,7 +54,7 @@
             padding: 10px;
             border-radius: 12px;
             width: 332px;
-            margin: 20px auto;
+            margin: 0 auto 20px auto;
             box-shadow: 0 8px 20px rgba(0,0,0,0.5);
         }
         .tile {
@@ -70,46 +96,78 @@
 </head>
 <body>
 
-    <h1>🧩 Пятнашки by moon (15)</h1>
-    <p>Кликай по плиткам рядом с пустой ячейкой, чтобы собрать порядок от 1 до 15!</p>
+    <h1>🧩 Пятнашки (5 Уровней)</h1>
+    <p>Выбери уровень сложности и собери порядок от 1 до 15!</p>
+
+    <div class="levels">
+        <button class="lvl-btn active" onclick="setDifficulty(1, this)">1</button>
+        <button class="lvl-btn" onclick="setDifficulty(2, this)">2</button>
+        <button class="lvl-btn" onclick="setDifficulty(3, this)">3</button>
+        <button class="lvl-btn" onclick="setDifficulty(4, this)">4</button>
+        <button class="lvl-btn" onclick="setDifficulty(5, this)">5</button>
+    </div>
+
+    <div class="stats">Ходов: <span id="moves">0</span></div>
 
     <div class="board" id="board"></div>
 
-    <button class="btn" onclick="initGame()">Перемешать / Новая игра</button>
+    <br>
+    <button class="btn" onclick="initGame()">Перемешать заново</button>
 
     <script>
         const board = document.getElementById("board");
         let tiles = [];
         let emptyIndex = 15;
+        let moves = 0;
+        let currentDifficulty = 1; // Шаги перемешивания для уровней
+
+        // Шаги для каждого уровня
+        const diffSteps = {
+            1: 15,
+            2: 50,
+            3: 150,
+            4: 400,
+            5: 1000
+        };
+
+        function setDifficulty(level, btn) {
+            document.querySelectorAll('.lvl-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentDifficulty = level;
+            initGame();
+        }
 
         function initGame() {
-            // Создаем массив чисел от 1 до 15 и пустую ячейку (0)
             tiles = [...Array(15).keys()].map(x => x + 1);
             tiles.push(0);
+            emptyIndex = 15;
+            moves = 0;
+            updateMoves();
 
-            // Перемешиваем так, чтобы головоломка точно имела решение
-            for (let i = 0; i < 1000; i++) {
+            let steps = diffSteps[currentDifficulty];
+            for (let i = 0; i < steps; i++) {
                 let validMoves = getValidMoves(emptyIndex);
                 let randomMove = validMoves[Math.floor(Math.random() * validMoves.length)];
                 
-                // Меняем местами пустую ячейку и случайного соседа
                 tiles[emptyIndex] = tiles[randomMove];
                 tiles[randomMove] = 0;
                 emptyIndex = randomMove;
             }
+            // Сбрасываем счетчик после перемешивания, чтобы игра начиналась с нуля ходов
+            moves = 0;
+            updateMoves();
             render();
         }
 
-        // Получаем индексы плиток, которые можно сдвинуть на пустое место
         function getValidMoves(idx) {
             let row = Math.floor(idx / 4);
             let col = idx % 4;
-            let moves = [];
-            if (row > 0) moves.push(idx - 4); // Верх
-            if (row < 3) moves.push(idx + 4); // Низ
-            if (col > 0) moves.push(idx - 1); // Лево
-            if (col < 3) moves.push(idx + 1); // Право
-            return moves;
+            let movesList = [];
+            if (row > 0) movesList.push(idx - 4);
+            if (row < 3) movesList.push(idx + 4);
+            if (col > 0) movesList.push(idx - 1);
+            if (col < 3) movesList.push(idx + 1);
+            return movesList;
         }
 
         function tileClick(idx) {
@@ -118,9 +176,15 @@
                 tiles[emptyIndex] = tiles[idx];
                 tiles[idx] = 0;
                 emptyIndex = idx;
+                moves++;
+                updateMoves();
                 render();
                 checkWin();
             }
+        }
+
+        function updateMoves() {
+            document.getElementById('moves').innerText = moves;
         }
 
         function checkWin() {
@@ -132,7 +196,7 @@
                 }
             }
             if (win) {
-                setTimeout(() => alert("🎉 Ура! Ты собрал пазл!"), 100);
+                setTimeout(() => alert(`🎉 Победа! Ты справился за ${moves} ходов!`), 100);
             }
         }
 
